@@ -40,6 +40,8 @@ add_executable(kb
     sh1106.cpp
 )
 
+add_subdirectory(pico-ws2812)
+
 pico_set_program_name(kb "kb")
 pico_set_program_version(kb "0.1")
 
@@ -52,12 +54,13 @@ target_link_libraries(kb
         pico_stdlib
         hardware_spi
         hardware_gpio
+        pico-ws2812
 )
 
 # Add the standard include files to the build
 target_include_directories(kb PRIVATE
         ${CMAKE_CURRENT_LIST_DIR}
-        # pico-ssd1306
+        pico-ws2812
 )
 
 pico_add_extra_outputs(kb)

@@ -3,6 +3,7 @@
 #include "pico/stdlib.h"
 #include "hardware/spi.h"
 #include "sh1106.hpp"
+#include "ws2812.h"
 
 int main() {
     gpio_init(PICO_DEFAULT_LED_PIN);
@@ -19,6 +20,16 @@ int main() {
     };
 
     stdio_init_all();
+
+    WS2812 lights{12, ADAFRUIT_MACROPAD_NEOPIXEL_PIN};
+    lights.begin();
+    for(int i = 0; i < 12; i++) {
+        lights.setPixelColor(i, (i%3)*255, ((i+1)%3)*255, ((i+2)%3)*255);
+    }
+    lights.show();
+    sleep_ms(500);
+    lights.clear();
+    lights.show();
 
     unsigned char* buffer = display.getRawBuffer();
     const unsigned char PAT_A = 0b01010101;
