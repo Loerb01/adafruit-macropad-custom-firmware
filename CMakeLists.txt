@@ -34,10 +34,11 @@ project(kb C CXX ASM)
 pico_sdk_init()
 
 # Add executable. Default name is the project name, version 0.1
-
-add_executable(kb 
+add_executable(kb #${SOURCES}
     main.cpp
     sh1106.cpp
+    usb_descriptors.c
+    usbTasks.c
 )
 
 add_subdirectory(pico-ws2812)
@@ -46,8 +47,8 @@ pico_set_program_name(kb "kb")
 pico_set_program_version(kb "0.1")
 
 # Modify the below lines to enable/disable output over UART/USB
-pico_enable_stdio_uart(kb 0)
-pico_enable_stdio_usb(kb 1)
+# pico_enable_stdio_uart(kb 0)
+# pico_enable_stdio_usb(kb 1)
 
 # Add the standard library to the build
 target_link_libraries(kb
@@ -55,10 +56,12 @@ target_link_libraries(kb
         hardware_spi
         hardware_gpio
         pico-ws2812
+        tinyusb_device
+        tinyusb_board
 )
 
 # Add the standard include files to the build
-target_include_directories(kb PRIVATE
+target_include_directories(kb PUBLIC
         ${CMAKE_CURRENT_LIST_DIR}
         pico-ws2812
 )
