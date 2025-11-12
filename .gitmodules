@@ -1,3 +1,6 @@
 [submodule "pico-ws2812"]
 	path = pico-ws2812
 	url = https://github.com/PDBeal/pico-ws2812.git
+[submodule "blit-fonts"]
+	path = blit-fonts
+	url = https://github.com/azmr/blit-fonts.git

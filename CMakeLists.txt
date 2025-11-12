@@ -64,6 +64,7 @@ target_link_libraries(kb
 target_include_directories(kb PUBLIC
         ${CMAKE_CURRENT_LIST_DIR}
         pico-ws2812
+        blit-fonts
 )
 
 pico_add_extra_outputs(kb)

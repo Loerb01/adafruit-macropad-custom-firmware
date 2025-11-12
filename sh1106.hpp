@@ -18,7 +18,7 @@ class sh1106 {
         uint dc;
         uint reset;
 
-        unsigned char buffer[DISPLAY_WIDTH * DISPLAY_HEIGHT] = {};
+        unsigned char buffer[DISPLAY_WIDTH * (DISPLAY_HEIGHT/8)] = {};
 
         void moveCursor(unsigned char x, unsigned char y);
 
