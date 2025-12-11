@@ -17,10 +17,31 @@
 #include "blit32.h"
 
 const uint8_t keymap[] = {
-    HID_KEY_7, HID_KEY_8, HID_KEY_9,
-    HID_KEY_4, HID_KEY_5, HID_KEY_6,
-    HID_KEY_1, HID_KEY_2, HID_KEY_3,
-    HID_KEY_BACKSPACE, HID_KEY_0, HID_KEY_PERIOD
+    HID_KEY_KEYPAD_7, HID_KEY_KEYPAD_8, HID_KEY_KEYPAD_9,
+    HID_KEY_KEYPAD_4, HID_KEY_KEYPAD_5, HID_KEY_KEYPAD_6,
+    HID_KEY_KEYPAD_1, HID_KEY_KEYPAD_2, HID_KEY_KEYPAD_3,
+    HID_KEY_NONE,     HID_KEY_KEYPAD_0, HID_KEY_KEYPAD_DECIMAL
+};
+
+const uint8_t keymapL2[] {
+    HID_KEY_BACKSPACE,        HID_KEY_KEYPAD_ADD,      HID_KEY_ENTER,
+    HID_KEY_KEYPAD_MULTIPLY,  HID_KEY_KEYPAD_SUBTRACT, HID_KEY_KEYPAD_DIVIDE,
+    HID_KEY_NONE,             HID_KEY_NONE,            HID_KEY_NONE,
+    HID_KEY_NONE,             HID_KEY_NONE,            HID_KEY_NONE,
+};
+
+char* defaultText[10] = {
+    "NumPad         7 8 9 ",
+    "               4 5 6 ",
+    "               1 2 3 ",
+    "              L2 0 . "
+};
+
+char* L2Text[10] = {
+    "Layer 2        B + R ",
+    "               * - / ",
+    "                     ",
+    "                      "
 };
 
 int main() {
@@ -60,21 +81,13 @@ int main() {
     lights.show();
 
     unsigned char* buffer = display.getRawBuffer();
-    char text[10][128] = {
-        "NumPad         7 8 9 ",
-        "               4 5 6 ",
-        "               1 2 3 ",
-        "               B 0 . "
-    };
+
     unsigned char preBuf[sh1106::DISPLAY_HEIGHT*sh1106::DISPLAY_WIDTH] = {};
     for(int i = 0; i < 10; i++) {
-        blit32_TextNExplicit(preBuf, 1, 1, 128, 64, 1, 0, i*7, 128, text[i]);
+        blit32_TextNExplicit(preBuf, 1, 1, 128, 64, 1, 0, i*7, 128, defaultText[i]);
     }
     for(int h = 0; h < sh1106::DISPLAY_HEIGHT; h+=8) {
-        // int h = 0;
         for(int w = 0; w < sh1106::DISPLAY_WIDTH; w++) {
-            // Something is up with the constants in here.
-            // It can do the first line successfully but not any subsequent ones
             buffer[w+(h*16)] = preBuf[w+(h*128)] |
                         preBuf[w+(h*128)+128] << 1 |
                         preBuf[w+(h*128)+256] << 2 |
@@ -85,14 +98,6 @@ int main() {
                         preBuf[w+(h*128)+896] << 7;
         }
     }
-
-    // const unsigned char PAT_A = 0b01010101;
-    // const unsigned char PAT_B = 0b10101010;
-    // // const unsigned char zero = 0;
-
-    // for(int i = 0; i < (display.DISPLAY_HEIGHT/8)*display.DISPLAY_WIDTH; i++) {
-    //     buffer[i] = i % 2 ? PAT_A : PAT_B;
-    // }
     
     board_init();
     tud_init(BOARD_TUD_RHPORT);
@@ -100,24 +105,55 @@ int main() {
         board_init_after_tusb();
     }
 
-    // bool ledState = false;
     bool prevKeys[12] = {};
     bool currentKeys[12] = {};
     int nextDispChange = delayed_by_ms(get_absolute_time(), 500);
+    char** displayText = defaultText;
+    const uint8_t* currentKeymap = keymap;
     while (true) {
         uint8_t transmitKeys[6] = {};
         int currentTransmitNum = 0;
+        bool activeKeys[12] = {};
 
         lights.clear();
+        memset(preBuf, 0, sizeof(preBuf));
 
         for(int i = 0; i < 12; i++) {
             prevKeys[i] = currentKeys[i];
             currentKeys[i] = !gpio_get(i+1);
             if(prevKeys[i] == currentKeys[i] && currentKeys[i] == true) {
                 lights.setPixelColor(i, 64, 16, 255);
-                if(keymap[i] != 0) {
-                    transmitKeys[currentTransmitNum++] = keymap[i];
-                }
+                activeKeys[i] = true;
+            }
+        }
+
+        if(activeKeys[9]) {
+            displayText = L2Text;
+            currentKeymap = keymapL2;
+        } else {
+            displayText = defaultText;
+            currentKeymap = keymap;
+        }
+        for(int i = 0; i < 10; i++) {
+            blit32_TextNExplicit(preBuf, 1, 1, 128, 64, 1, 0, i*7, 128, displayText[i]);
+        }
+        for(int h = 0; h < sh1106::DISPLAY_HEIGHT; h+=8) {
+            for(int w = 0; w < sh1106::DISPLAY_WIDTH; w++) {
+                buffer[w+(h*16)] = preBuf[w+(h*128)] |
+                            preBuf[w+(h*128)+128] << 1 |
+                            preBuf[w+(h*128)+256] << 2 |
+                            preBuf[w+(h*128)+384] << 3 |
+                            preBuf[w+(h*128)+512] << 4 |
+                            preBuf[w+(h*128)+640] << 5 |
+                            preBuf[w+(h*128)+768] << 6 |
+                            preBuf[w+(h*128)+896] << 7;
+            }
+        }
+
+        for(int i = 0; i < 12 && currentTransmitNum < 6; i++) {
+            if(i == 9) {i++; continue;}
+            if(activeKeys[i]) {
+                transmitKeys[currentTransmitNum++] = currentKeymap[i];
             }
         }
 
@@ -125,13 +161,6 @@ int main() {
         hid_task(transmitKeys);
         lights.show();
          
-        // gpio_put(PICO_DEFAULT_LED_PIN, ledState = !ledState);
-        // if(absolute_time_min(get_absolute_time(), nextDispChange) == nextDispChange) {
-        //     nextDispChange = delayed_by_ms(get_absolute_time(), 500);
-        //     for(int i = 0; i < (display.DISPLAY_HEIGHT/8)*display.DISPLAY_WIDTH; i++) {
-        //         buffer[i] = ~buffer[i];
-        //     }
-        // }
         display.draw();
     }
 }

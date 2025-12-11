@@ -48,7 +48,7 @@ void hid_task(uint8_t keys[6]) {
     }
 
     //TODO
-    if(tud_suspended() && true) {
+    if(tud_suspended() && keys[0] != 0) {
         tud_remote_wakeup();
     }else {
         send_hid_report(REPORT_ID_KEYBOARD, keys);
