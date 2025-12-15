@@ -151,7 +151,7 @@ int main() {
         }
 
         for(int i = 0; i < 12 && currentTransmitNum < 6; i++) {
-            if(i == 9) {i++; continue;}
+            if(i == 9) {continue;}
             if(activeKeys[i]) {
                 transmitKeys[currentTransmitNum++] = currentKeymap[i];
             }
