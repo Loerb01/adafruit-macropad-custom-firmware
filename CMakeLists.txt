@@ -39,6 +39,7 @@ add_executable(kb #${SOURCES}
     sh1106.cpp
     usb_descriptors.c
     usbTasks.c
+    # keypadMode.cpp
 )
 
 add_subdirectory(pico-ws2812)
