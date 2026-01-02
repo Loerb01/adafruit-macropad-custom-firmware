@@ -7,18 +7,19 @@
 #include "tusb.h"
 
 #include "ws2812.h"
+#include "quadrature_encoder.pio.h"
 
 #include "sh1106.hpp"
 #include "usb_descriptors.h"
 #include "tusb_config.h"
 #include "usbTasks.h"
 
-// #include "mode.hpp"
-// #include "keypadMode.hpp"
+#include "mode.hpp"
+#include "keypadMode.hpp"
 
+#include <string>
 #define blit_pixel unsigned char
 #include "blit32.h"
-#include <string>
 
 int main() {
     gpio_init(PICO_DEFAULT_LED_PIN);
@@ -33,15 +34,12 @@ int main() {
         gpio_set_pulls(i+1, true, false);
     }
 
+    (void)pio_add_program_at_offset(pio0, &quadrature_encoder_program, 0);
+    quadrature_encoder_program_init(pio0, 17, 0);
+
     gpio_init(0);
-    gpio_init(17);
-    gpio_init(18);
     gpio_set_dir(0, GPIO_IN);
-    gpio_set_dir(17, GPIO_IN);
-    gpio_set_dir(18, GPIO_IN);
     gpio_set_pulls(0, true, false);
-    gpio_set_pulls(17, true, false);
-    gpio_set_pulls(18, true, false);
 
     sh1106 display{
         spi_default,
@@ -68,24 +66,23 @@ int main() {
 
     unsigned char* buffer = display.getRawBuffer();
     
-    // board_init();
-    // tud_init(BOARD_TUD_RHPORT);
-    // if(board_init_after_tusb) {
-    //     board_init_after_tusb();
-    // }
+    board_init();
+    tud_init(BOARD_TUD_RHPORT);
+    if(board_init_after_tusb) {
+        board_init_after_tusb();
+    }
 
     bool prevKeys[12] = {};
     bool currentKeys[12] = {};
-    bool prevEnc[2] = {gpio_get(17), gpio_get(18)};
-    bool currentEnc[2] = {gpio_get(17), gpio_get(18)};
-    bool oldEnc[2] = {prevEnc[0], prevEnc[1]};
     bool prevButton = gpio_get(0);
+    bool currentButton = prevButton;
     int nextDispChange = delayed_by_ms(get_absolute_time(), 500);
-    int encCount = 0;
+    int oldEncCount = 0;
+    int currEncCount = oldEncCount;
 
-    // Mode* currentMode;
-    // KeypadMode km{};
-    // currentMode = &km;
+    Mode* currentMode;
+    KeypadMode km{};
+    currentMode = &km;
 
     while (true) {
         uint8_t transmitKeys[6] = {};
@@ -101,45 +98,17 @@ int main() {
             }
         }
 
-        prevEnc[0] = currentEnc[0];
-        prevEnc[1] = currentEnc[1];
-        currentEnc[0] = gpio_get(17);
-        currentEnc[1] = gpio_get(18);
-
-        if(prevEnc[0] == currentEnc[0] && prevEnc[1] == currentEnc[1]) {
-            if(oldEnc[0] != currentEnc[0] || oldEnc[1] != currentEnc[1]) {
-                if(oldEnc[0] != currentEnc[0]) {
-                    if(oldEnc[0] == currentEnc[1]) {
-                        encCount--;
-                    }
-                }else if(currentEnc[0] == currentEnc[1]) {
-                    encCount++;
-                }
-            }
-            oldEnc[0] = currentEnc[0];
-            oldEnc[1] = currentEnc[1];
+        if(prevButton == currentButton && currentButton == true) {
+            
         }
 
-        // currentMode->task(transmitKeys, activeKeys, display, lights);
-        
-        unsigned char preBuf[sh1106::DISPLAY_HEIGHT*sh1106::DISPLAY_WIDTH] = {};
-        blit32_TextNExplicit(preBuf, 1, 1, 128, 64, 1, 0, 0, 128, ((new std::string("Count: "))->append(std::to_string(encCount))).c_str());
-        unsigned char* buffer = display.getRawBuffer();
-        for(int h = 0; h < sh1106::DISPLAY_HEIGHT; h+=8) {
-            for(int w = 0; w < sh1106::DISPLAY_WIDTH; w++) {
-                buffer[w+(h*16)] = preBuf[w+(h*128)] |
-                            preBuf[w+(h*128)+128] << 1 |
-                            preBuf[w+(h*128)+256] << 2 |
-                            preBuf[w+(h*128)+384] << 3 |
-                            preBuf[w+(h*128)+512] << 4 |
-                            preBuf[w+(h*128)+640] << 5 |
-                            preBuf[w+(h*128)+768] << 6 |
-                            preBuf[w+(h*128)+896] << 7;
-            }
-        }
+        oldEncCount = currEncCount;
+        currEncCount = quadrature_encoder_get_count()/4;
 
-        // tud_task();
-        // hid_task(transmitKeys);
+        currentMode->task(transmitKeys, activeKeys, currEncCount, display, lights);
+
+        tud_task();
+        hid_task(transmitKeys);
         lights.show();
          
         display.draw();

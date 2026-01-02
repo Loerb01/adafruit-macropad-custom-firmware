@@ -1,6 +1,6 @@
 #include "keypadMode.hpp"
 
-uint8_t* KeypadMode::task(uint8_t* toTransmit, bool activeKeys[12], sh1106 display, WS2812 lights) {
+uint8_t* KeypadMode::task(uint8_t* toTransmit, bool activeKeys[12], int encCount, sh1106 display, WS2812 lights) {
     unsigned char preBuf[sh1106::DISPLAY_HEIGHT*sh1106::DISPLAY_WIDTH] = {};
 
     memset(preBuf, 0, sizeof(preBuf));

@@ -4,3 +4,6 @@
 [submodule "blit-fonts"]
 	path = blit-fonts
 	url = https://github.com/azmr/blit-fonts.git
+[submodule "rp2040-rotary-encoder"]
+	path = rp2040-rotary-encoder
+	url = https://github.com/SebKuzminsky/rp2040-rotary-encoder.git
